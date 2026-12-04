@@ -1,40 +1,34 @@
-// SOL Tomorrow — a one-file price call for Friday 5 Dec 2026.
-//
-// The call is baked into this file as a fixed string: the market facts it
-// rests on were checked live (CoinGecko, 2026-12-04 ~17:00 WIB) before the
-// entry was written, and the program simply emits that call unchanged.
-// No network, no dependencies, Node stdlib only.
+// SOL Tomorrow: The Sharpest Call Wins — entry 2 (continuation-down call).
+// Writes one short SOL price call for tomorrow (5 Dec 2026) to
+// $MAKEFUN_OUTPUT_DIR/entry.txt. No network, no secrets, no other output.
+// The call is validated here against the gate (1-300 chars, non-blank)
+// before it is written, so a bad string can never reach the grader.
 
 import { mkdirSync, writeFileSync, chmodSync } from "node:fs";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-
-// Resolve paths from this file's own location, never from process.cwd().
-const here = dirname(fileURLToPath(import.meta.url));
+import { join } from "node:path";
 
 const CALL =
-  "Solana $68.50 tomorrow: the quantum-scare flush cut SOL from ~$70.50 " +
-  "to $66.50 and cleared leverage, so an oversold bounce should reclaim " +
-  "$68–$69. Wrong if SOL closes the day below $64 — then $60 opens.";
+  "Solana $58.50 tomorrow (5 Dec 2026). " +
+  "The quantum-scare flush is accelerating \u2014 SOL slid from ~$72.50 to $62.34 in two days, " +
+  "down 7.7% in 24h with BTC under $50,000 and no bounce yet, so momentum carries it through $60; " +
+  "wrong if SOL reclaims $66, then the flush is exhausted and $68 opens.";
 
-// The grader supplies the destination through the environment; without it
-// there is nowhere safe to write, so fail loudly instead of guessing.
-const outDir = process.env.MAKEFUN_OUTPUT_DIR;
-if (!outDir) {
-  throw new Error("MAKEFUN_OUTPUT_DIR is not set");
+function main(): void {
+  const outDir = process.env.MAKEFUN_OUTPUT_DIR;
+  if (!outDir) {
+    throw new Error("MAKEFUN_OUTPUT_DIR is not set");
+  }
+  if (CALL.length < 1 || CALL.length > 300 || CALL.trim().length === 0) {
+    throw new Error(`call length ${CALL.length} is outside the 1-300 gate`);
+  }
+  mkdirSync(outDir, { recursive: true });
+  const target = join(outDir, "entry.txt");
+  writeFileSync(target, CALL, "utf8");
+  try {
+    chmodSync(target, 0o644);
+  } catch {
+    // chmod is best-effort; the file is already written.
+  }
 }
 
-mkdirSync(outDir, { recursive: true });
-
-const target = join(outDir, "entry.txt");
-writeFileSync(target, CALL, "utf8");
-
-// Make the finished file world-readable; a chmod failure must never
-// turn a good write into a failed run.
-try {
-  chmodSync(target, 0o644);
-} catch {
-  // The bytes are already on disk; readability is best-effort here.
-}
-
-void here;
+main();
